@@ -8,7 +8,7 @@ public class CameraOrbit : MonoBehaviour
     public float maxDistance = 100f;
     public float orbitSpeed = 5f;
     public float panSpeed = 0.5f;
-    public float arrowKeyOrbitSpeed = 60f; // degrees per second
+    public float arrowKeyOrbitSpeed = 60f; 
 
     private float yaw = 0f;
     private float pitch = 20f;
@@ -23,7 +23,7 @@ public class CameraOrbit : MonoBehaviour
 
     void LateUpdate()
     {
-        // Orbit with mouse
+        
         if (Input.GetMouseButton(1))
         {
             yaw += Input.GetAxis("Mouse X") * orbitSpeed;
@@ -31,7 +31,7 @@ public class CameraOrbit : MonoBehaviour
             pitch = Mathf.Clamp(pitch, -89f, 89f);
         }
 
-        // Orbit with arrow keys
+        
         float arrowDelta = arrowKeyOrbitSpeed * Time.deltaTime;
         if (Input.GetKey(KeyCode.LeftArrow))
             yaw -= arrowDelta;
@@ -43,7 +43,7 @@ public class CameraOrbit : MonoBehaviour
             pitch -= arrowDelta;
         pitch = Mathf.Clamp(pitch, -89f, 89f);
 
-        // Zoom
+        
         float scroll = Input.GetAxis("Mouse ScrollWheel");
         if (Mathf.Abs(scroll) > 0.01f)
         {
@@ -51,7 +51,7 @@ public class CameraOrbit : MonoBehaviour
             distance = Mathf.Clamp(distance, minDistance, maxDistance);
         }
 
-        // Pan
+        
         if (Input.GetMouseButton(2) || (Input.GetKey(KeyCode.LeftAlt) && Input.GetMouseButton(0)))
         {
             float panX = -Input.GetAxis("Mouse X") * panSpeed;
@@ -62,7 +62,7 @@ public class CameraOrbit : MonoBehaviour
             transform.position += pan;
         }
 
-        // Calculate new position
+        
         Quaternion rot = Quaternion.Euler(pitch, yaw, 0);
         Vector3 target = Vector3.zero;
         transform.position = target + rot * new Vector3(0, 0, -distance);

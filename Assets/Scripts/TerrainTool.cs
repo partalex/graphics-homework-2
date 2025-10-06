@@ -2,18 +2,17 @@ using UnityEngine;
 
 public class TerrainTool : MonoBehaviour
 {
-    [Header("Terrain Settings")]
-    [SerializeField, Range(8, 180)] private int _numPointsPerAxis = 32;
+    [Header("Terrain Settings")] [SerializeField, Range(8, 180)]
+    private int _numPointsPerAxis = 32;
+
     [SerializeField] private float _terrainHeight = 20f;
     [SerializeField] private int _seed = 42;
 
-    [Header("Brush Settings")]
-    public float brushRadius = 2f;
+    [Header("Brush Settings")] public float brushRadius = 2f;
     public float densityDelta = 1f;
     public GameObject brushVisualPrefab;
 
-    [Header("References")]
-    public Chunk terrainChunk;
+    [Header("References")] public Chunk terrainChunk;
     public ComputeShader readDensityShader;
     public ComputeShader densityGeneratorShader;
 
@@ -23,7 +22,6 @@ public class TerrainTool : MonoBehaviour
 
     void Start()
     {
-        // Only generate terrain when entering Play mode
         if (Application.isPlaying)
         {
             _camera = Camera.main;
@@ -38,7 +36,6 @@ public class TerrainTool : MonoBehaviour
                 _brushVisual.transform.localScale = Vector3.one * brushRadius * 2f;
             }
 
-            // Generate terrain only in Play mode
             GenerateTerrain();
         }
     }
@@ -55,32 +52,27 @@ public class TerrainTool : MonoBehaviour
 
         try
         {
-            // Create or get the NoiseDensity component
             NoiseDensity noiseDensity = terrainChunk.GetComponent<NoiseDensity>();
             if (noiseDensity == null)
             {
                 noiseDensity = terrainChunk.gameObject.AddComponent<NoiseDensity>();
                 terrainChunk.densityGenerator = noiseDensity;
             }
-            
-            // Always make sure the shader is assigned
+
             if (noiseDensity.densityShader == null && densityGeneratorShader != null)
             {
                 noiseDensity.densityShader = Instantiate(densityGeneratorShader);
             }
 
-            // Verify shader was assigned correctly
             if (noiseDensity.densityShader == null)
             {
                 Debug.LogError("Failed to assign compute shader to NoiseDensity");
                 return;
             }
 
-            // Set parameters
             noiseDensity.seed = _seed;
             noiseDensity.noiseWeight = _terrainHeight * 0.8f;
-            
-            // Generate the mesh
+
             terrainChunk.RequestMeshUpdate();
             _terrainGenerated = true;
         }
@@ -93,7 +85,6 @@ public class TerrainTool : MonoBehaviour
 
     void Update()
     {
-        // Allow regenerating terrain with G key
         if (Input.GetKeyDown(KeyCode.G))
         {
             _seed = Random.Range(0, 10000);
@@ -101,7 +92,6 @@ public class TerrainTool : MonoBehaviour
             GenerateTerrain();
         }
 
-        // Handle brush and editing
         if (_terrainGenerated && _camera)
         {
             Ray ray = _camera.ScreenPointToRay(Input.mousePosition);
@@ -154,7 +144,7 @@ public class TerrainTool : MonoBehaviour
             }
         }
 
-        // Brush size controls
+        
         if (Input.GetKey(KeyCode.Equals)) brushRadius += Time.deltaTime * 2f;
         if (Input.GetKey(KeyCode.Minus)) brushRadius = Mathf.Max(0.1f, brushRadius - Time.deltaTime * 2f);
     }
@@ -163,7 +153,7 @@ public class TerrainTool : MonoBehaviour
     {
         if (terrainChunk == null) return false;
 
-        // Check if the point is within the chunk bounds
+        
         Vector3 chunkCenter = terrainChunk.transform.position;
         float halfSize = terrainChunk.boundsSize * 0.5f;
 
@@ -181,16 +171,17 @@ public class TerrainTool : MonoBehaviour
         float boundsSize = terrainChunk.boundsSize;
         float spacing = boundsSize / (pointsPerAxis - 1);
 
-        // Check if the buffer would exceed size limits
+        
         long bufferSize = (long)pointsPerAxis * pointsPerAxis * pointsPerAxis * sizeof(float) * 4;
-        if (bufferSize > 2L * 1024 * 1024 * 1024) {
+        if (bufferSize > 2L * 1024 * 1024 * 1024)
+        {
             Debug.LogWarning("Brush operation would exceed buffer limits. Try reducing terrain resolution.");
             return;
         }
 
-        ComputeBuffer pointsBuffer = new ComputeBuffer(pointsPerAxis * pointsPerAxis * pointsPerAxis, sizeof(float) * 4);
+        ComputeBuffer pointsBuffer =
+            new ComputeBuffer(pointsPerAxis * pointsPerAxis * pointsPerAxis, sizeof(float) * 4);
 
-        // Create temporary texture to read from
         RenderTexture tempRT = RenderTexture.GetTemporary(
             terrainChunk.densityTexture3D.width,
             terrainChunk.densityTexture3D.height,
@@ -203,7 +194,6 @@ public class TerrainTool : MonoBehaviour
 
         Graphics.CopyTexture(terrainChunk.densityTexture3D, tempRT);
 
-        // Read density values
         readDensityShader.SetBuffer(0, "points", pointsBuffer);
         readDensityShader.SetTexture(0, "DensityTexture", tempRT);
         readDensityShader.SetInts("chunkCoord", terrainChunk.coord.x, terrainChunk.coord.y, terrainChunk.coord.z);
@@ -220,7 +210,7 @@ public class TerrainTool : MonoBehaviour
         bool modified = false;
         float baseStrength = 5.0f;
 
-        // Modify density values within brush radius
+        
         for (int i = 0; i < points.Length; i++)
         {
             Vector3 pos = new Vector3(points[i].x, points[i].y, points[i].z);
@@ -252,7 +242,7 @@ public class TerrainTool : MonoBehaviour
     }
 
 #if UNITY_EDITOR
-    // This ensures our values get updated in the editor too
+    
     private void OnValidate()
     {
         // Only regenerate the terrain if we're in Play mode

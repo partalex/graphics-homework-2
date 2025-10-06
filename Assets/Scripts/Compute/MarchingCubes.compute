@@ -30,7 +30,6 @@ int indexFromCoord(int x, int y, int z) {
 [numthreads(numThreads,numThreads,numThreads)]
 void March (int3 id : SV_DispatchThreadID)
 {   
-    // Stop one point before the end because voxel includes neighbouring points
     if (id.x >= numPointsPerAxis-1 || id.y >= numPointsPerAxis-1 || id.z >= numPointsPerAxis-1) {
         return;
     }
@@ -47,10 +46,6 @@ void March (int3 id : SV_DispatchThreadID)
         densityTex.Load(int4(id.x + chunkCoord.x * numPointsPerAxis, id.y + chunkCoord.y * numPointsPerAxis + 1, id.z + chunkCoord.z * numPointsPerAxis + 1, 0))
     };
     
-    // Calculate unique index for each cube configuration.
-    // There are 256 possible values
-    // A value of 0 means cube is entirely inside surface; 255 entirely outside.
-    // The value is used to look up the edge table, which indicates which edges of the cube are cut by the isosurface.
     int cubeIndex = 0;
     if (cubeCorners[0].w < isoLevel) cubeIndex |= 1;
     if (cubeCorners[1].w < isoLevel) cubeIndex |= 2;
@@ -63,8 +58,6 @@ void March (int3 id : SV_DispatchThreadID)
 
     // Create triangles for current cube configuration
     for (int i = 0; triangulation[cubeIndex][i] != -1; i +=3) {
-        // Get indices of corner points A and B for each of the three edges
-        // of the cube that need to be joined to form the triangle.
         int a0 = cornerIndexAFromEdge[triangulation[cubeIndex][i]];
         int b0 = cornerIndexBFromEdge[triangulation[cubeIndex][i]];
 

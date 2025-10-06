@@ -14,8 +14,8 @@ void UploadDensity(uint3 id : SV_DispatchThreadID)
     int y = id.y;
     int z = id.z;
 
-    // Prevent threads outside the valid range (ceil dispatch may produce extra threads)
-    if (x >= numPointsPerAxis || y >= numPointsPerAxis || z >= numPointsPerAxis) {
+    if (x >= numPointsPerAxis || y >= numPointsPerAxis || z >= numPointsPerAxis)
+    {
         return;
     }
 
